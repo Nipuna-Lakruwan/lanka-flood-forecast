@@ -53,7 +53,7 @@ def cat_trees(model, path) -> dict:
 
 
 def train() -> None:
-    raw, stations = build(force_download=True)
+    raw, stations = build(force_download="--no-download" not in sys.argv)
     norm = norms(raw)
     table = build_table(raw, stations, norm)
     table = table[table.observed]
@@ -68,7 +68,7 @@ def train() -> None:
     for name, booster in level.items():
         booster.save_model(MODELS / f"level_{name}.txt")
     joblib.dump(flood, MODELS / "flood.joblib", compress=3)
-    norm.to_json(MODELS / "norms.json", orient="index", indent=1)
+    (MODELS / "norms.json").write_text(json.dumps({s: norm.loc[s].to_dict() for s in norm.index}, indent=1))
     stack = json.loads((RESULTS / "stack.json").read_text())
     meta = {
         "trained_at": datetime.now(timezone.utc).isoformat(timespec="minutes"),
@@ -85,7 +85,7 @@ def train() -> None:
                      "coef": lr.coef_[0].tolist(), "bias": float(lr.intercept_[0])},
         "lightgbm": lgb_trees(flood["lightgbm"].booster_), "catboost": cat_trees(flood["catboost"], MODELS / "tmp.json"),
         "level": {f"{h}h": lgb_trees(level[f"{h}h"]) for h in HORIZONS},
-        "norms": {s: norm.loc[s].round(6).to_dict() for s in norm.index},
+        "norms": {s: norm.loc[s].to_dict() for s in norm.index},
     }  # fmt: skip
     (DOCS / "model.json").write_text(json.dumps(web, separators=(",", ":")))
     print("saved models", meta)
@@ -101,8 +101,8 @@ def number(v, digits=2):
 
 
 def forecast() -> None:
-    raw, stations = build(force_download=True)
-    norm = pd.read_json(MODELS / "norms.json", orient="index", convert_axes=False)
+    raw, stations = build(force_download="--no-download" not in sys.argv)
+    norm = pd.DataFrame(json.loads((MODELS / "norms.json").read_text())).T
     recent = raw[raw.index >= raw.index.max() - pd.Timedelta(days=21)]
     table = build_table(recent, stations, norm)
     last = table[table.observed].sort_values("time").groupby("station").tail(1).reset_index(drop=True)
@@ -129,7 +129,7 @@ def forecast() -> None:
                 "possible_high_12h_m": number(ahead["12h_q90"][i]),
                 "chance_12h": {k: number(chance.get((r.station, k)), 4) for k in LEVEL_COLUMNS},
                 "warning_12h": warned[0] if warned else None, "thresholds_m": limits,
-                "features": {f: number(r[f], 5) for f in FEATURES},
+                "features": {f: None if pd.isna(r[f]) else float(r[f]) for f in FEATURES},
                 "history": [[t.isoformat(), number(v)] for t, v in raw[r.station].iloc[-HISTORY_HOURS:].items()],
             }
         )  # fmt: skip

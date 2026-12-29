@@ -1,7 +1,7 @@
 [project]
 name = "lanka-flood-forecast"
 version = "0.1.0"
-description = "Forecast Sri Lankan river water levels 6-24 hours ahead and warn before flood levels, from open Irrigation Department data."
+description = "Forecast Sri Lankan river levels and the chance of reaching flood levels, from open Irrigation Department data."
 requires-python = ">=3.11"
 dependencies = [
     "pandas>=2.2",
@@ -18,7 +18,13 @@ dependencies = [
 lstm = ["torch>=2.3"]
 
 [dependency-groups]
-dev = ["pytest>=8", "ruff>=0.6"]
+dev = [
+    "ipykernel>=7.4.0",
+    "nbclient>=0.11.0",
+    "nbformat>=5.11.1",
+    "pytest>=8",
+    "ruff>=0.6",
+]
 
 [tool.ruff]
 line-length = 110

@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lanka Flood Forecast · ගංවතුර අනාවැකි · வெள்ள முன்னறிவிப்பு</title>
 <meta name="description" content="River water level forecasts for 39 Sri Lankan stations, 6 to 24 hours ahead, with early flood warnings. Research prototype.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232f6fd6'/%3E%3Cpath d='M4 19q4-5 8 0t8 0 8 0M4 25q4-5 8 0t8 0 8 0' fill='none' stroke='white' stroke-width='2.5'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
   :root {
@@ -46,7 +47,27 @@
   .pop svg { display: block; }
   footer { font-size: 12px; color: var(--ink-3); padding: 10px 14px 16px; }
   footer a { color: var(--accent); }
+  nav { display: flex; gap: 6px; }
+  nav button, .go, .plain { font: inherit; font-weight: 600; border: 1px solid var(--rule); background: var(--bg); color: var(--ink); border-radius: 9px; padding: 8px 14px; min-height: 40px; cursor: pointer; }
+  nav button[aria-selected="true"], .go { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  main[hidden], #check[hidden] { display: none; }
+  #check { overflow-y: auto; padding: 24px 16px 40px; }
+  .cols { max-width: 1040px; margin: 0 auto; display: grid; grid-template-columns: 380px 1fr; gap: 28px; align-items: start; }
+  .cols > * { min-width: 0; }
+  h2 { font-size: 22px; margin: 0 0 4px; line-height: 1.2; } h3 { font-size: 15px; margin: 22px 0 8px; }
+  .hint { color: var(--ink-2); margin: 0 0 14px; font-size: 14px; }
+  form label { display: block; font-weight: 600; font-size: 14px; margin: 12px 0 4px; }
+  form input, form select { width: 100%; font: inherit; font-size: 16px; padding: 9px 10px; border: 1px solid var(--rule); border-radius: 9px; background: var(--surface); color: var(--ink); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+  .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+  #answer { background: var(--surface); border: 1px solid var(--rule); border-radius: 14px; padding: 20px; box-shadow: var(--shadow); }
+  .big { font-size: 26px; font-weight: 700; line-height: 1.2; margin: 10px 0 6px; }
+  .bar { display: grid; grid-template-columns: 110px 1fr 60px; gap: 10px; align-items: center; margin: 8px 0; font-size: 14px; }
+  .bar i { display: block; height: 14px; border-radius: 7px; min-width: 2px; } .track { background: var(--bg); border-radius: 7px; }
+  .bar b { text-align: right; } .err { color: var(--major); font-weight: 600; }
   @media (max-width: 760px) {
+    .cols { grid-template-columns: 1fr; }
     main { grid-template-columns: 1fr; grid-template-rows: 55vh auto; }
     #map { order: -1; }
     aside { border-right: 0; overflow: visible; }
@@ -56,14 +77,18 @@
 <body>
 <header>
   <h1>Lanka Flood Forecast <small>ගංවතුර අනාවැකි · வெள்ள முன்னறிவிப்பு</small></h1>
+  <nav role="tablist" aria-label="Screens">
+    <button role="tab" id="tab-map" aria-selected="true" aria-controls="live">Live map</button>
+    <button role="tab" id="tab-check" aria-selected="false" aria-controls="check">Check a river</button>
+  </nav>
   <span class="meta" id="meta">Loading…</span>
   <span class="warn-banner" id="banner"></span>
 </header>
-<main>
+<main id="live">
   <aside>
     <p class="note">
       River levels at 39 Irrigation Department stations, forecast <b>6, 12 and 24 hours ahead</b>.
-      A <b>warning</b> means the river could plausibly reach that level within 12 hours.
+      A <b>warning</b> means the model sees a raised chance of reaching that level within 12 hours.
       <b>Research prototype, not an official warning.</b> Always follow the
       <a href="https://www.dmc.gov.lk" target="_blank" rel="noopener">Disaster Management Centre</a>.
     </p>
@@ -82,6 +107,36 @@
   </aside>
   <div id="map" role="region" aria-label="Map of river stations"></div>
 </main>
+<section id="check" hidden>
+  <div class="cols">
+    <form id="form">
+      <h2>Check a river</h2>
+      <p class="hint">Pick a station and enter the water levels. The latest readings are filled in for you, so you can change them and ask “what if?”.</p>
+      <label for="station">River station</label>
+      <select id="station"></select>
+      <div class="two">
+        <div><label for="now">Level now (m)</label><input id="now" type="number" step="0.01" required></div>
+        <div><label for="h3">3 hours ago (m)</label><input id="h3" type="number" step="0.01" required></div>
+        <div><label for="h6">6 hours ago (m)</label><input id="h6" type="number" step="0.01" required></div>
+        <div><label for="h24">24 hours ago (m)</label><input id="h24" type="number" step="0.01" required></div>
+      </div>
+      <label for="nearby">Rivers upstream and nearby</label>
+      <select id="nearby">
+        <option value="live">As they are now</option>
+        <option value="steady">Steady</option>
+        <option value="rising">Rising</option>
+        <option value="fast">Rising fast</option>
+      </select>
+      <div class="btns">
+        <button class="go">Predict</button>
+        <button type="button" class="plain" id="storm">Try a fast rise</button>
+        <button type="button" class="plain" id="reset">Latest readings</button>
+      </div>
+      <p class="err" id="err" role="alert"></p>
+    </form>
+    <div id="answer" aria-live="polite">Loading the model…</div>
+  </div>
+</section>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 const COLORS = { normal: "#2f9e6b", alert: "#d9a400", minor: "#e2711d", major: "#c92a2a" };
@@ -116,14 +171,17 @@ function sparkline(s) {
   return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Last 72 hours and forecast">${g}</svg>`;
 }
 
+const pct = (p) => p >= 0.995 ? "over 99%" : p < 0.01 ? "under 1%" : Math.round(p * 100) + "%";
+
 function popup(s) {
   const th = s.thresholds_m;
-  const warn = s.warning_12h ? `<b style="color:${COLORS[s.warning_12h]}">⚠ May reach ${LABEL[s.warning_12h].toLowerCase()} within 12 h</b><br>` : "";
+  const warn = s.warning_12h ? `<b style="color:${COLORS[s.warning_12h]}">⚠ Warning: ${LABEL[s.warning_12h].toLowerCase()} within 12 h</b><br>` : "";
   const stale = s.hours_since_reading > 6 ? `<br><b>Last reading ${s.hours_since_reading} h ago: forecast may be out of date.</b>` : "";
   return `<div class="pop"><h3>${s.station}</h3><div class="sub">${s.river} · ${s.basin || ""}</div>${warn}
     Now: <b>${s.level_m.toFixed(2)} m</b> (${LABEL[s.status]}) · ${fmtTime(s.time)}${stale}
     ${sparkline(s)}
     <div class="sub">Solid: last 72 h · dashed: forecast · red circle: possible high in 12 h</div>
+    <div>Chance within 12 h: ${["alert", "minor", "major"].filter((k) => s.chance_12h[k] !== null).map((k) => `${LABEL[k].toLowerCase()} <b>${pct(s.chance_12h[k])}</b>`).join(" · ") || "no higher level to reach"}</div>
     <table><tr><td>In 6 h</td><td><b>${s.forecast_m["6h"].toFixed(2)} m</b></td><td>Alert</td><td>${th.alert ?? "–"} m</td></tr>
     <tr><td>In 12 h</td><td><b>${s.forecast_m["12h"].toFixed(2)} m</b></td><td>Minor flood</td><td>${th.minor ?? "–"} m</td></tr>
     <tr><td>In 24 h</td><td><b>${s.forecast_m["24h"].toFixed(2)} m</b></td><td>Major flood</td><td>${th.major ?? "–"} m</td></tr></table></div>`;
@@ -147,6 +205,8 @@ async function main() {
     maxZoom: 13, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
   }).addTo(map);
 
+  window.floodMap = map;
+  window.dispatchEvent(new CustomEvent("forecast", { detail: data }));
   const markers = {};
   for (const s of data.stations) {
     const m = L.circleMarker([s.lat, s.lng], {
@@ -165,11 +225,12 @@ async function main() {
     const change = s.forecast_m["12h"] - s.level_m;
     li.innerHTML = `<div class="row1"><span>${s.station}</span><span class="badge" style="background:${COLORS[badgeKey]}">${badgeText}</span></div>
       <div class="row2"><span>${s.river}</span><span>${s.level_m.toFixed(2)} m → ${s.forecast_m["12h"].toFixed(2)} m in 12 h (${change >= 0 ? "+" : ""}${(change * 100).toFixed(0)} cm)</span></div>`;
-    li.onclick = () => { map.setView([s.lat, s.lng], 10); markers[s.station].openPopup(); };
+    li.onclick = () => { map.setView([s.lat, s.lng], 10, { animate: false }); markers[s.station].openPopup(); };
     list.appendChild(li);
   }
 }
 main().catch((e) => { document.getElementById("meta").textContent = "Could not load forecasts: " + e.message; });
 </script>
+<script type="module" src="check.js"></script>
 </body>
 </html>

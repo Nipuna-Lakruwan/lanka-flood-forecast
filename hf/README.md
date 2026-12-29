@@ -19,6 +19,8 @@ Forecasts water levels at 39 Sri Lankan Irrigation Department gauging stations *
 - **Live map (refreshed every 3 hours):** https://nipuna-lakruwan.github.io/lanka-flood-forecast/
 - **Data:** Sri Lanka Irrigation Department river levels via [nuuuwan/lk_irrigation](https://github.com/nuuuwan/lk_irrigation) (MIT), 23 Nov 2025 – 17 Nov 2026, 318,789 readings
 
+> **December 2026:** these are the November models. Their scores on this page are slightly too good, because a little future information leaked into training. The corrected study, new models and new app are in the [GitHub repository](https://github.com/Nipuna-Lakruwan/lanka-flood-forecast).
+
 > **Research prototype, not an official warning service.** Follow the Disaster Management Centre and the Irrigation Department.
 
 ## Files
