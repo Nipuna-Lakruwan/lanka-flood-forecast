@@ -89,7 +89,7 @@ function chart(s, v, ahead) {
   const lines = Object.entries(s.thresholds_m).filter(([, y]) => y !== null && y < top0 + Math.max(1.5, (top0 - low) * 1.5))
   const top = Math.max(top0, ...lines.map(l => l[1])), pad = (top - low || .2) * .14, X = h => 46 + (h + 24) / 48 * (W - 66), Y = y => H - 28 - (y - low + pad) / (top - low + 2 * pad) * (H - 44)
   const path = p => p.map(([h, y], i) => `${i ? 'L' : 'M'}${X(h).toFixed(1)} ${Y(y).toFixed(1)}`).join('')
-  const text = (x, y, t, a = 'middle', c = 'var(--ink-2)') => `<text x="${x}" y="${y}" text-anchor="${a}" font-size="13" fill="${c}">${t}</text>`
+  const text = (x, y, t, a = 'middle', c = 'var(--ink-2)') => `<text x="${x}" y="${y}" text-anchor="${a}" font-size="13" fill="${c}" stroke="var(--surface)" stroke-width="4" paint-order="stroke">${t}</text>`
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Entered levels and forecast">
     ${lines.map(([k, y]) => `<line x1="46" x2="${W - 20}" y1="${Y(y)}" y2="${Y(y)}" stroke="${COLORS[k]}" stroke-width="1.5" stroke-dasharray="5 4"/>${text(50, Y(y) - 4, k, 'start')}`).join('')}
     <line x1="${X(0)}" x2="${X(0)}" y1="10" y2="${H - 28}" stroke="var(--rule)"/>
