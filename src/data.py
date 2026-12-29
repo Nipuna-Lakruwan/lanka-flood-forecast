@@ -19,7 +19,7 @@ PROCESSED = ROOT / "data" / "processed"
 BASE = "https://raw.githubusercontent.com/nuuuwan/lk_irrigation/main/data"
 STATIC = ["stations", "rivers", "basins", "locations"]
 
-# Interpolate across gaps of at most this many hours; longer outages stay missing.
+# Repeat the last reading for at most this many hours; longer outages stay missing.
 MAX_FILL_HOURS = 3
 
 
@@ -57,14 +57,13 @@ def load_readings() -> pd.DataFrame:
 
 
 def hourly_levels(readings: pd.DataFrame) -> pd.DataFrame:
-    """Wide table: one row per UTC hour, one column per station."""
+    """Wide table of raw readings: one row per UTC hour, one column per station, gaps left empty."""
     readings = readings.assign(hour=readings.time.dt.floor("h"))
     wide = readings.pivot_table(index="hour", columns="station", values="water_level_m", aggfunc="mean")
     full = pd.date_range(wide.index.min(), wide.index.max(), freq="h", tz="UTC")
     wide = wide.reindex(full)
     wide.index.name = "time"
-    wide = remove_spikes(wide)
-    return wide.interpolate(limit=MAX_FILL_HOURS, limit_area="inside")
+    return wide
 
 
 def remove_spikes(wide: pd.DataFrame, jump_m: float = 1.0, agree_m: float = 0.3) -> pd.DataFrame:
@@ -74,7 +73,6 @@ def remove_spikes(wide: pd.DataFrame, jump_m: float = 1.0, agree_m: float = 0.3)
     """
     prev, nxt = wide.shift(1), wide.shift(-1)
     spike = ((wide - prev).abs() > jump_m) & ((wide - nxt).abs() > jump_m) & ((prev - nxt).abs() < agree_m)
-    remove_spikes.last_count = int(spike.sum().sum())
     return wide.mask(spike)
 
 
@@ -92,6 +90,6 @@ if __name__ == "__main__":
     levels, stations = build()
     print(f"hourly table: {levels.shape[0]:,} hours x {levels.shape[1]} stations")
     print(f"{levels.index.min()} -> {levels.index.max()}")
-    print(f"one-hour glitches removed: {remove_spikes.last_count}")
-    print(f"missing after short-gap fill: {levels.isna().mean().mean():.1%}")
-    print(f"stations with flood thresholds: {stations.minor_flood_level_m.notna().sum()} of {len(stations)}")
+    print(f"hours without a reading: {levels.isna().mean().mean():.1%}")
+    print(f"one-hour glitches: {int((levels.notna() & remove_spikes(levels).isna()).sum().sum())}")
+    print(f"stations with flood levels: {stations.minor_flood_level_m.notna().sum()} of {len(stations)}")

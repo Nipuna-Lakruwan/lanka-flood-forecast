@@ -1,0 +1,9 @@
+step,count,reason
+Load raw readings,356173,"Station name, time and water level from the Irrigation Department"
+Check for repeated and empty readings,0,None found
+Put readings on an hourly grid,19044,Extra readings within the same hour were averaged into one
+Remove one-hour glitches,151,Over 1 m away from both neighbours while the neighbours agree within 0.3 m
+Fill gaps of up to 3 hours,24591,"Repeat the last reading. Longer gaps stay empty, so no data is invented"
+Treat a published level of 0 as unknown,1,Stations without a published flood level
+Leave out stations without readings,1,Listed by the department but never reported
+Keep negative levels,19144,"Each gauge measures from its own zero mark, so a low river can read below 0"
