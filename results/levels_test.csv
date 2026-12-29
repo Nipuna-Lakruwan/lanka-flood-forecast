@@ -1,0 +1,13 @@
+hours,model,mae_cm
+6,No change,18.32
+6,Linear Regression,19.25
+6,Decision Tree,17.5
+6,LightGBM,14.07
+12,No change,26.69
+12,Linear Regression,28.47
+12,Decision Tree,27.22
+12,LightGBM,22.04
+24,No change,33.55
+24,Linear Regression,36.94
+24,Decision Tree,34.77
+24,LightGBM,30.84
