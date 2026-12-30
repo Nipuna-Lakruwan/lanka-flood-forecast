@@ -11,7 +11,7 @@ Will a Sri Lankan river reach its alert or flood level in the next 12 hours? Thi
 
 ## Data
 
-River levels from the Sri Lanka Irrigation Department, collected by [Nuwan I. Senaratna](https://github.com/nuuuwan) in [nuuuwan/lk_irrigation](https://github.com/nuuuwan/lk_irrigation) (MIT). 356,173 readings from 39 stations in 19 river basins, 23 November 2025 to 29 December 2026, with the official alert, minor flood and major flood level of each station. Every cleaning step and its count is in [`results/cleaning.csv`](results/cleaning.csv).
+River levels from the Sri Lanka Irrigation Department, collected by [Nuwan I. Senaratna](https://github.com/nuuuwan) in [nuuuwan/lk_irrigation](https://github.com/nuuuwan/lk_irrigation) (MIT). 356,173 readings from 39 stations in 18 river basins, 23 November 2025 to 29 December 2026, with the official alert, minor flood and major flood level of each station. Every cleaning step and its count is in [`results/cleaning.csv`](results/cleaning.csv).
 
 ## Method
 

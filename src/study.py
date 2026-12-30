@@ -254,12 +254,14 @@ def difference(which: str, a: str, b: str, draws: int = 1000) -> dict:
 
     def scorer(name):
         order = np.argsort(-p[name].to_numpy(), kind="stable")
-        hit, days = y[order], day[order]
+        hit, days, value = y[order], day[order], p[name].to_numpy()[order]
+        # Rows with the same score count as one step. A tree gives many equal scores, so this matters.
+        last = np.append(np.flatnonzero(np.diff(value)), len(value) - 1)
 
         def ap(times):  # times = how often each day was drawn
             w = times[days].astype(float)
-            found = np.cumsum(w * hit)
-            return float(np.sum(w * hit * found / np.maximum(np.cumsum(w), 1)) / found[-1])
+            found, seen = np.cumsum(w * hit)[last], np.cumsum(w)[last]
+            return float(np.sum(np.diff(found, prepend=0) * found / np.maximum(seen, 1)) / found[-1])
 
         return ap
 
